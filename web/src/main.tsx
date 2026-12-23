@@ -1,4 +1,5 @@
 import { today } from '@garmin/shared/dates';
+import { DEMO_KEY } from '@garmin/shared/demo';
 import * as E from '@garmin/shared/endpoints';
 import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -44,6 +45,7 @@ function Setup({ onDone }: { onDone: () => void }) {
         <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Ta clé API" autoComplete="off" />
         {error && <p className="warn">{error}</p>}
         <button className="active" disabled={busy}>{busy ? 'Vérification…' : 'Se connecter'}</button>
+        <button type="button" onClick={() => { saveKey(DEMO_KEY); onDone(); }}>Essayer en démo</button>
         <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noreferrer">
           Créer ma clé sur Garmin Connect
         </a>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { addDays, today } from './dates';
+import { DEMO_KEY, demoResponse, demoTrack } from './demo';
 import * as E from './endpoints';
 import { isObj } from './format';
 import { parseTrack, type Track } from './track';
@@ -101,6 +102,7 @@ export function createGarmin(platform: Platform) {
   }
 
   async function get(path: string): Promise<unknown> {
+    if ((await platform.loadKey()) === DEMO_KEY) return demoResponse(path);
     const res = await authorized(path);
     const text = await res.text();
     if (!text) return null;
@@ -177,6 +179,7 @@ export function createGarmin(platform: Platform) {
 
   // Le tracé d'une activité ne change pas : une fois en cache, on ne le retélécharge pas.
   async function getTrack(id: string): Promise<Track> {
+    if ((await platform.loadKey()) === DEMO_KEY) return demoTrack(id);
     const cacheKey = `track:${id}`;
     const cached = await platform.readCache(cacheKey).catch(() => null);
     if (cached) return cached.data as Track;

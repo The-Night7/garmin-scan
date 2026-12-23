@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
+import { DEMO_KEY } from '@garmin/shared/demo';
 import { fetchToken } from '../lib/garmin';
 import { saveKey } from '../lib/storage';
 import { Button, Screen, s } from './kit';
@@ -50,6 +51,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
         />
         {!!error && <Text style={s.error}>{error}</Text>}
         <Button title={busy ? 'Vérification…' : 'Se connecter'} onPress={connect} />
+        <Button subtle title="Essayer en démo" onPress={async () => { await saveKey(DEMO_KEY); onDone(); }} />
         <Text style={s.link} onPress={() => Linking.openURL(KEY_PAGE)}>
           Créer ma clé sur Garmin Connect
         </Text>
