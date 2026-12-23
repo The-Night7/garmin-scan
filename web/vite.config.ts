@@ -9,7 +9,11 @@ const proxy: Record<string, ProxyOptions> = {
     rewrite: (path) => path.replace(/^\/garmin/, ''),
     configure: (server) =>
       server.on('proxyReq', (req) => {
-        for (const header of ['origin', 'referer', 'cookie']) req.removeHeader(header);
+        // Ne transmettre que le nécessaire : rien de ce que le navigateur ajoute.
+        const keep = ['host', 'authorization', 'accept', 'content-length', 'connection'];
+        for (const header of req.getHeaderNames()) {
+          if (!keep.includes(header)) req.removeHeader(header);
+        }
       }),
   },
 };

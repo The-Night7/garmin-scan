@@ -39,6 +39,21 @@ function explain(status: number): string {
   return `Erreur Garmin (${status}).`;
 }
 
+// Le jeton arrive soit brut (« eyJ… »), soit dans un objet JSON : les deux sont acceptés.
+export function parseToken(text: string): string | null {
+  let value: unknown = text.trim();
+  try {
+    value = JSON.parse(value as string);
+  } catch {
+    // réponse en texte brut
+  }
+  if (value && typeof value === 'object') {
+    const body = value as Record<string, unknown>;
+    value = body.access_token ?? body.accessToken ?? body.token;
+  }
+  return typeof value === 'string' && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(value) ? value : null;
+}
+
 export function createGarmin(platform: Platform) {
   // Jeton gardé en mémoire seulement (24 h, sans renouvellement : on en redemande un).
   let token: { value: string; expiresAt: number; key: string } | null = null;
@@ -55,10 +70,16 @@ export function createGarmin(platform: Platform) {
   async function fetchToken(key: string): Promise<string> {
     if (token && token.key === key && token.expiresAt - Date.now() > 60_000) return token.value;
     const res = await request(TOKEN_PATH, { method: 'POST', headers: { Authorization: `ApiKey ${key}` } });
-    if (!res.ok) throw new GarminError(explain(res.status), res.status);
-    const body = (await res.json()) as { access_token?: string };
-    if (!body.access_token) throw new GarminError('Réponse inattendue de Garmin (pas de jeton).');
-    token = { value: body.access_token, expiresAt: expiryOf(body.access_token), key };
+    if (!res.ok) {
+      const message = res.status === 401 ? explain(401) : `Garmin a refusé de créer le jeton (code ${res.status}).`;
+      throw new GarminError(message, res.status);
+    }
+    const value = parseToken(await res.text());
+    if (!value) {
+      const type = res.headers.get('content-type') ?? 'inconnu';
+      throw new GarminError(`Réponse inattendue de Garmin (pas de jeton, code ${res.status}, type ${type}).`);
+    }
+    token = { value, expiresAt: expiryOf(value), key };
     return token.value;
   }
 
@@ -73,7 +94,12 @@ export function createGarmin(platform: Platform) {
     }
     if (!res.ok) throw new GarminError(explain(res.status), res.status);
     const text = await res.text();
-    return text ? JSON.parse(text) : null;
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new GarminError('Réponse illisible de Garmin (ce n’est pas du JSON).', res.status);
+    }
   }
 
   type State = { path: string; data?: unknown; savedAt?: number; live: boolean; loading: boolean; error?: string };
