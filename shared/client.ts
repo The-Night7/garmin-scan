@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useState } from 'react';
+import { addDays, today } from './dates';
+import * as E from './endpoints';
+import { isObj } from './format';
+
+export type Cached = { data: unknown; savedAt: number };
+export type Platform = {
+  baseUrl: string;
+  loadKey: () => Promise<string | null>;
+  readCache: (path: string) => Promise<Cached | null>;
+  writeCache: (path: string, data: unknown) => Promise<boolean>;
+};
+
+const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
+
+export class GarminError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function expiryOf(jwt: string): number {
+  try {
+    const payload = JSON.parse(atob(jwt.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof payload.exp === 'number') return payload.exp * 1000;
+  } catch {
+    // jeton illisible : durée par défaut ci-dessous
+  }
+  return Date.now() + 23 * 3600_000;
+}
+
+function explain(status: number): string {
+  if (status === 401) return 'Clé ou jeton refusé par Garmin. Vérifie que la clé est valide et non expirée.';
+  if (status === 403) return 'Accès refusé par Garmin pour cette donnée.';
+  if (status === 404) return 'Aucune donnée disponible.';
+  if (status === 429) return 'Trop de requêtes : Garmin demande de patienter.';
+  return `Erreur Garmin (${status}).`;
+}
+
+export function createGarmin(platform: Platform) {
+  // Jeton gardé en mémoire seulement (24 h, sans renouvellement : on en redemande un).
+  let token: { value: string; expiresAt: number; key: string } | null = null;
+  const forgetToken = () => { token = null; };
+
+  async function request(path: string, init: RequestInit): Promise<Response> {
+    try {
+      return await fetch(platform.baseUrl + path, init);
+    } catch {
+      throw new GarminError('Pas de connexion à Garmin.');
+    }
+  }
+
+  async function fetchToken(key: string): Promise<string> {
+    if (token && token.key === key && token.expiresAt - Date.now() > 60_000) return token.value;
+    const res = await request(TOKEN_PATH, { method: 'POST', headers: { Authorization: `ApiKey ${key}` } });
+    if (!res.ok) throw new GarminError(explain(res.status), res.status);
+    const body = (await res.json()) as { access_token?: string };
+    if (!body.access_token) throw new GarminError('Réponse inattendue de Garmin (pas de jeton).');
+    token = { value: body.access_token, expiresAt: expiryOf(body.access_token), key };
+    return token.value;
+  }
+
+  async function get(path: string): Promise<unknown> {
+    const key = await platform.loadKey();
+    if (!key) throw new GarminError('Aucune clé enregistrée.');
+    const call = async () => request(path, { headers: { Authorization: `Bearer ${await fetchToken(key)}` } });
+    let res = await call();
+    if (res.status === 401) {
+      forgetToken();
+      res = await call();
+    }
+    if (!res.ok) throw new GarminError(explain(res.status), res.status);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  type State = { path: string; data?: unknown; savedAt?: number; live: boolean; loading: boolean; error?: string };
+
+  // Affiche d'abord le cache, puis remplace par les données en direct.
+  function useGarmin(path: string) {
+    const [state, setState] = useState<State>({ path, live: false, loading: true });
+    const [tick, setTick] = useState(0);
+
+    useEffect(() => {
+      let cancelled = false;
+      (async () => {
+        const cached = await platform.readCache(path).catch(() => null);
+        if (cancelled) return;
+        setState({ path, data: cached?.data, savedAt: cached?.savedAt, live: false, loading: true });
+        try {
+          const data = await get(path);
+          await platform.writeCache(path, data);
+          if (!cancelled) setState({ path, data, savedAt: Date.now(), live: true, loading: false });
+        } catch (e) {
+          if (!cancelled) setState((s) => ({ ...s, loading: false, error: (e as Error).message }));
+        }
+      })();
+      return () => { cancelled = true; };
+    }, [path, tick]);
+
+    const reload = useCallback(() => setTick((t) => t + 1), []);
+    // Tant que l'effet n'a pas tourné pour le nouveau chemin, ne pas montrer l'ancien.
+    const current: State = state.path === path ? state : { path, live: false, loading: true };
+    return { ...current, reload };
+  }
+
+  // Télécharge à l'avance ce que les écrans affichent, pour la consultation hors ligne.
+  async function syncOffline(onProgress: (done: number, total: number) => void) {
+    const day = today();
+    const list = E.activitiesPath(0, 20);
+    const paths = new Set<string>([E.PROFILE.path, E.ACTIVITY_TYPES.path, list]);
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(day, -i);
+      for (const fn of [E.sleepEndpoints, E.heartEndpoints, E.bodyEndpoints]) {
+        for (const e of fn(d, 7)) paths.add(e.path);
+      }
+      for (const e of E.dayEndpoints(d)) paths.add(e.path);
+    }
+    for (const days of [7, 14, 28]) {
+      for (const fn of [E.trendEndpoints, E.sleepEndpoints, E.heartEndpoints, E.bodyEndpoints]) {
+        for (const e of fn(day, days)) paths.add(e.path);
+      }
+    }
+
+    const queue = [...paths];
+    let failed = 0;
+    let done = 0;
+    // Une requête à la fois pour ménager la limite de débit de Garmin.
+    for (let i = 0; i < queue.length; i++) {
+      const path = queue[i]!;
+      try {
+        const data = await get(path);
+        if (!(await platform.writeCache(path, data))) failed++;
+        if (path === list && Array.isArray(data)) {
+          for (const a of data.filter(isObj)) {
+            queue.push(`/activity-service/activity/${a.activityId}`, `/activity-service/activity/${a.activityId}/workouts`);
+          }
+        }
+      } catch (e) {
+        const status = e instanceof GarminError ? e.status : undefined;
+        if (status === undefined || status === 401 || status === 429) throw e; // inutile de continuer
+        failed++;
+      }
+      onProgress(++done, queue.length);
+    }
+    return { done, failed };
+  }
+
+  return { get, fetchToken, forgetToken, useGarmin, syncOffline };
+}

@@ -1,0 +1,10 @@
+{
+  "name": "garmin-scan",
+  "private": true,
+  "workspaces": ["shared", "mobile", "web"],
+  "scripts": {
+    "web": "npm run start -w web",
+    "mobile": "npm run start -w mobile",
+    "typecheck": "npm run typecheck --workspaces"
+  }
+}

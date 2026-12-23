@@ -1,1 +1,40 @@
-# garmin-scan
+# Garmin Scan
+
+Tes données Garmin (santé, sommeil, cœur, activités, poids…) sur le web et sur mobile,
+avec ta clé **Personal API**. La clé reste sur l'appareil ; les réponses sont mises en
+cache pour la consultation hors ligne.
+
+Clé : https://connect.garmin.com/app/settings/personalApiToken
+
+| Dossier   | Contenu                                  |
+|-----------|------------------------------------------|
+| `web/`    | Application web React (Vite, TypeScript) |
+| `mobile/` | Application mobile Expo (React Native)   |
+| `shared/` | Client Garmin, endpoints, formatage      |
+
+## Lancer
+
+```bash
+npm install
+```
+
+Web, sur http://localhost:8787 :
+
+```bash
+npm run web
+```
+
+Mobile (QR code à scanner avec Expo Go) :
+
+```bash
+npm run mobile
+```
+
+## Notes
+
+- Garmin refuse les appels directs depuis un navigateur : le serveur Vite local les relaie.
+  Sur le web, la clé est stockée dans le navigateur, sans chiffrement.
+- Sur mobile, l'application appelle Garmin directement et la clé est dans le trousseau chiffré.
+- Hors ligne : sur le web, le serveur local doit tourner.
+- Chemins d'API : README de https://github.com/garmin/connect-personal-api-python.
+- Usage personnel uniquement (conditions Garmin).
