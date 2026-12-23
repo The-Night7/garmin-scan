@@ -15,7 +15,7 @@ nutrition, cycle menstruel et profil.
 - **Sur ton appareil uniquement.** Ta clé est conservée dans le trousseau chiffré du système.
   Les réponses de Garmin sont mises en cache dans le stockage privé de l'application.
   La sauvegarde automatique Android est désactivée.
-- **Version web en ligne** (garmin-scan.vercel.app) : la clé et le cache restent dans ton navigateur,
+- **Version web en ligne** : la clé et le cache restent dans ton navigateur,
   mais les échanges avec Garmin sont relayés par l'hébergeur, Vercel. L'application mobile contacte
   Garmin directement.
 - **Garmin** reçoit ta clé et tes demandes de données, selon sa propre politique.

@@ -44,7 +44,7 @@ npm run mobile
 
 - Carte : fond OpenStreetMap. Les zones affichées sont donc demandées à leurs serveurs.
 - Garmin refuse les appels directs depuis un navigateur : le serveur Vite local les relaie,
-  ou Vercel sur https://garmin-scan.vercel.app (`vercel.json`). En ligne, la clé transite donc par Vercel.
+  ou Vercel pour la version en ligne (`vercel.json`). En ligne, la clé transite donc par Vercel.
   Sur le web, la clé est stockée dans le navigateur, sans chiffrement.
 - Sur mobile, l'application appelle Garmin directement et la clé est dans le trousseau chiffré.
 - Hors ligne : sur le web, le serveur local doit tourner.
