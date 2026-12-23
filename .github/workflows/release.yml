@@ -43,7 +43,8 @@ jobs:
 
       - name: Compiler l'APK
         working-directory: mobile/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        run: |
+          "$GITHUB_WORKSPACE/.github/gradle-retry.sh" assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
 
       - name: Attacher l'APK à la release
         env:
@@ -98,7 +99,7 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Secret PLAY_KEYSTORE_BASE64 manquant"; exit 1; }
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-          ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
+          "$GITHUB_WORKSPACE/.github/gradle-retry.sh" bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias=upload \
