@@ -5,6 +5,7 @@ import { useSession } from '../../lib/session';
 import { cacheCount, clearCache } from '../../lib/storage';
 import { syncOffline } from '../../lib/garmin';
 import { Button, Card, Screen, s } from '../../ui/kit';
+import { UpdateCard } from '../../ui/UpdateCard';
 
 export default function Settings() {
   const { signOut } = useSession();
@@ -28,6 +29,7 @@ export default function Settings() {
 
   return (
     <Screen>
+      <UpdateCard />
       <View style={s.card}>
         <Text style={s.title}>Hors ligne</Text>
         <Text style={s.status}>{count} réponses en cache sur cet appareil.</Text>

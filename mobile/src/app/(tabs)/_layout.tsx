@@ -5,9 +5,9 @@ import { colors } from '../../ui/theme';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 const TABS: [string, string, Icon][] = [
-  ['index', "Aujourd'hui", 'today'],
+  ['index', 'Jour', 'today'],
   ['activities', 'Activités', 'map'],
-  ['trends', 'Tendances', 'trending-up'],
+  ['trends', 'Stats', 'trending-up'],
   ['sleep', 'Sommeil', 'moon'],
   ['heart', 'Cœur', 'heart'],
   ['body', 'Corps', 'body'],
@@ -24,6 +24,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 10 },
+        // Sept onglets : le texte agrandi du téléphone couperait les libellés.
+        tabBarAllowFontScaling: false,
         sceneStyle: { backgroundColor: colors.bg },
       }}>
       {TABS.map(([name, title, icon]) => (

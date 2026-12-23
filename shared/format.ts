@@ -18,7 +18,8 @@ const LABELS: Record<string, string> = {
   bodyFat: 'Masse grasse', floorsAscended: 'Étages montés', floorsDescended: 'Étages descendus',
   charged: 'Rechargé', drained: 'Dépensé', weeklyAvg: 'Moyenne 7 j', lastNightAvg: 'Moyenne de la nuit',
   vo2MaxValue: 'VO2 max', fitnessAge: 'Âge physique', chronologicalAge: 'Âge réel', calendarDate: 'Date',
-  status: 'Statut', activityName: 'Nom', startTimeLocal: 'Début',
+  from: 'Du', until: 'Au', totalAverage: 'Moyenne sur la période', mealDate: 'Date', dayStartTime: 'Début de journée',
+  dayEndTime: 'Fin de journée', status: 'Statut', activityName: 'Nom', startTimeLocal: 'Début',
 };
 
 export function label(key: string): string {
@@ -45,6 +46,8 @@ export function format(key: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
   if (typeof value !== 'number') return String(value);
   if (/timestamp/i.test(k) && value > 1e11) return new Date(value).toLocaleString('fr-FR');
+  // Horodatage en millisecondes, quel que soit le nom du champ.
+  if (value > 1e11 && value < 1e13) return new Date(value).toLocaleDateString('fr-FR');
   if (/milliseconds/i.test(k)) return duration(value / 1000);
   if (/seconds$|duration/i.test(k)) return duration(value);
   if (/distance|meters$/i.test(k)) return value >= 1000 ? `${num(value / 1000)} km` : `${num(value)} m`;

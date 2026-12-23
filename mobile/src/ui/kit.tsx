@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { addDays, prettyDay, today } from '@garmin/shared/dates';
 import type { Endpoint } from '@garmin/shared/endpoints';
 import { useGarmin } from '../lib/garmin';
-import { blocks } from '@garmin/shared/insights';
+import { blocks, hasContent } from '@garmin/shared/insights';
 import { Blocks } from './Blocks';
 import { DataView } from './DataView';
 import { colors } from './theme';
@@ -40,8 +40,8 @@ export function Card({ title, help, icon, kind, path }: Endpoint) {
   const { data, savedAt, live, loading, error, reload } = useGarmin(path);
   const [open, setOpen] = useState(false);
   const stamp = savedAt ? new Date(savedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-  const empty = data === null || (Array.isArray(data) && !data.length);
-  const list = empty || data === undefined ? [] : blocks(kind, data);
+  const list = data === null || data === undefined ? [] : blocks(kind, data);
+  const empty = data !== undefined && !list.length && !hasContent(data);
 
   return (
     <View style={s.card}>

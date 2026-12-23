@@ -18,6 +18,10 @@ Crée une release sur GitHub (bouton « Publish release ») : l'action compile l
 l'attache à la release. Télécharge-le sur le téléphone et ouvre-le (autoriser l'installation
 depuis cette source).
 
+Ensuite l'application se met à jour seule : à chaque nouvelle release, un écran propose
+de l'installer. Le dépôt étant privé, il faut coller dans Réglages un jeton GitHub
+« fine-grained » limité à ce dépôt, avec la permission Contents en lecture seule.
+
 ## Développer
 
 ```bash

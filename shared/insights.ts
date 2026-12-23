@@ -49,6 +49,17 @@ export function rows(data: unknown): { day: string; item: Obj }[] {
   return [];
 }
 
+// Champs qui décrivent la demande (période, horaires, identifiants) et non une mesure.
+const META = /date|time|^from$|^until$|(Id|Pk|PK|UUID)$|^userProfile|version|offset|unit/i;
+
+/** Faux quand la réponse ne contient que son cadre : aucune valeur à montrer. */
+export function hasContent(data: unknown, key = ''): boolean {
+  if (data === null || data === undefined || data === '' || data === false) return false;
+  if (Array.isArray(data)) return data.some((v) => hasContent(v, key));
+  if (isObj(data)) return Object.entries(data).some(([k, v]) => (isObj(v) || Array.isArray(v) || !META.test(k)) && hasContent(v, k));
+  return true;
+}
+
 const fr = (n: number, digits = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: digits });
 const shortDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 
