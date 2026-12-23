@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
 import { fetchToken } from '../lib/garmin';
@@ -31,7 +32,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
   return (
     <Screen>
       <View style={[s.card, { marginTop: 48 }]}>
-        <Text style={s.title}>Garmin Scan</Text>
+        <Text style={s.title}>{Constants.expoConfig?.name}</Text>
         <Text style={s.status}>
           Colle ta clé « Personal API » Garmin. Elle reste sur cet appareil et n'est envoyée qu'à Garmin.
         </Text>
@@ -51,6 +52,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
         <Text style={s.link} onPress={() => Linking.openURL(KEY_PAGE)}>
           Créer ma clé sur Garmin Connect
         </Text>
+        <Text style={s.status}>Application non officielle, sans lien avec Garmin Ltd.</Text>
       </View>
     </Screen>
   );

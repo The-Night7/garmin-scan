@@ -7,6 +7,9 @@ import * as SecureStore from 'expo-secure-store';
 const RELEASES = 'https://api.github.com/repos/The-Night7/garmin-scan/releases?per_page=20';
 const TOKEN = 'github_token';
 
+// La version Google Play se met à jour uniquement par le Play Store.
+export const selfUpdate = process.env.EXPO_PUBLIC_DISTRIBUTION !== 'play';
+
 export const currentVersion = Constants.expoConfig?.version ?? '0.0.0';
 
 // Dépôt privé : il faut un jeton GitHub en lecture seule, gardé dans le trousseau chiffré.

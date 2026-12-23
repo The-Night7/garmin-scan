@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { currentVersion, loadToken, saveToken } from '../lib/update';
+import { currentVersion, loadToken, saveToken, selfUpdate } from '../lib/update';
 import { Button, Heading, s } from './kit';
 import { colors } from './theme';
 import { useUpdater } from './Updater';
@@ -11,6 +11,8 @@ export function UpdateCard() {
   const [token, setToken] = useState('');
   const [saved, setSaved] = useState(false);
   useEffect(() => { loadToken().then((t) => setSaved(!!t)); }, []);
+
+  if (!selfUpdate) return null;
 
   const run = () => {
     setMessage('Recherche…');
@@ -32,7 +34,7 @@ export function UpdateCard() {
       <Text style={s.status}>
         {saved
           ? 'Jeton GitHub enregistré.'
-          : 'Dépôt privé : colle un jeton GitHub « fine-grained » limité à garmin-scan, avec Contents en lecture seule.'}
+          : 'Jeton GitHub : inutile tant que le dépôt est public.'}
       </Text>
       {saved ? (
         <Button subtle title="Oublier le jeton GitHub" onPress={() => store('')} />

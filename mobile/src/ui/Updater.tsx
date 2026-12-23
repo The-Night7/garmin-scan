@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Modal, Platform, ScrollView, Text, View } from 'react-native';
-import { checkUpdate, currentVersion, downloadAndInstall, type Update } from '../lib/update';
+import { checkUpdate, currentVersion, downloadAndInstall, selfUpdate, type Update } from '../lib/update';
 import { Button, s } from './kit';
 import { colors } from './theme';
 
@@ -18,7 +18,7 @@ export function Updater({ children }: { children: ReactNode }) {
   const dismissed = useRef('');
 
   const look = useCallback(async (asked: boolean): Promise<string> => {
-    if (Platform.OS !== 'android') return 'Les mises à jour intégrées sont réservées à Android.';
+    if (!selfUpdate || Platform.OS !== 'android') return 'Les mises à jour intégrées sont réservées à Android.';
     last.current = Date.now();
     const found = await checkUpdate();
     if (!found) return `Tu as la dernière version (${currentVersion}).`;

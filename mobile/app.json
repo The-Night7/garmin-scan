@@ -20,7 +20,8 @@
       "package": "com.thenight7.garminscan",
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"
-      ]
+      ],
+      "allowBackup": false
     },
     "plugins": [
       "expo-secure-store",

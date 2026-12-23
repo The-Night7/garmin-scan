@@ -7,3 +7,5 @@ expo-env.d.ts
 .DS_Store
 /mobile/ios
 /mobile/android
+*.jks
+*.keystore
