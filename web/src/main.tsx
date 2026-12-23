@@ -42,7 +42,7 @@ function Setup({ onDone }: { onDone: () => void }) {
     <main className="setup">
       <form className="card" onSubmit={connect}>
         <h1>Garmin Scan</h1>
-        <p className="muted">Colle ta clé « Personal API » Garmin. Elle reste dans ce navigateur et n'est envoyée qu'à Garmin.</p>
+        <p className="muted">Colle ta clé « Personal API » Garmin. Elle est gardée dans ce navigateur et sert uniquement à interroger Garmin.</p>
         <input className="hidden" name="username" defaultValue="Garmin" autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
         <input type="password" name="password" placeholder="Ta clé API" autoComplete="current-password" required />
         {error && <p className="warn">{error}</p>}
