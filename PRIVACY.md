@@ -1,6 +1,7 @@
-# Politique de confidentialité
+# Politique de confidentialité de Carnet de Suivi
 
-Cette application affiche, pour ton usage personnel, les données de ton compte Garmin Connect.
+Cette politique s'applique à l'application « Carnet de Suivi » (distribuée sur GitHub sous le
+nom « Garmin Scan »). L'application affiche, pour ton usage personnel, les données de ton compte Garmin Connect.
 Elle n'est pas affiliée à Garmin Ltd.
 
 ## Données traitées

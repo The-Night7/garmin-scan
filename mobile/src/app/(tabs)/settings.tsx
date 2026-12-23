@@ -6,6 +6,7 @@ import { cacheCount, clearCache } from '../../lib/storage';
 import { syncOffline } from '../../lib/garmin';
 import { Button, Card, Screen, s } from '../../ui/kit';
 import { UpdateCard } from '../../ui/UpdateCard';
+import { PrivacyLink } from '../../ui/PrivacyLink';
 
 export default function Settings() {
   const { signOut } = useSession();
@@ -44,6 +45,7 @@ export default function Settings() {
       </View>
       <Card {...PROFILE} />
       <Card {...ACTIVITY_TYPES} />
+      <PrivacyLink />
     </Screen>
   );
 }

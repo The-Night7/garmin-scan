@@ -4,6 +4,7 @@ import { Linking, Text, TextInput, View } from 'react-native';
 import { fetchToken } from '../lib/garmin';
 import { saveKey } from '../lib/storage';
 import { Button, Screen, s } from './kit';
+import { PrivacyLink } from './PrivacyLink';
 import { colors } from './theme';
 
 const KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToken';
@@ -53,6 +54,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
           Créer ma clé sur Garmin Connect
         </Text>
         <Text style={s.status}>Application non officielle, sans lien avec Garmin Ltd.</Text>
+        <PrivacyLink />
       </View>
     </Screen>
   );
