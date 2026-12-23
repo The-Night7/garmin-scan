@@ -18,7 +18,8 @@ const proxy: Record<string, ProxyOptions> = {
   },
 };
 
-// Écoute sur cette machine uniquement.
-const server = { host: 'localhost', port: 8787, proxy };
+// Écoute sur cette machine uniquement. Port fixe : le navigateur range la clé par adresse,
+// un autre port la ferait « oublier ».
+const server = { host: 'localhost', port: 8787, strictPort: true, proxy };
 
 export default defineConfig({ plugins: [react()], server, preview: server });

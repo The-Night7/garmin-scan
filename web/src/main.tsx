@@ -17,13 +17,13 @@ const TABS = [
 const RANGED = { trends: E.trendEndpoints, sleep: E.sleepEndpoints, heart: E.heartEndpoints, body: E.bodyEndpoints };
 
 function Setup({ onDone }: { onDone: () => void }) {
-  const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const connect = async (event: FormEvent) => {
+  const connect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const value = key.trim();
+    // Lu dans le formulaire : le gestionnaire de mots de passe peut l'avoir rempli.
+    const value = String(new FormData(event.currentTarget).get('password') ?? '').trim();
     if (!value) return;
     setBusy(true);
     setError('');
@@ -43,7 +43,8 @@ function Setup({ onDone }: { onDone: () => void }) {
       <form className="card" onSubmit={connect}>
         <h1>Garmin Scan</h1>
         <p className="muted">Colle ta clé « Personal API » Garmin. Elle reste dans ce navigateur et n'est envoyée qu'à Garmin.</p>
-        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Ta clé API" autoComplete="off" />
+        <input className="hidden" name="username" defaultValue="Garmin" autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
+        <input type="password" name="password" placeholder="Ta clé API" autoComplete="current-password" required />
         {error && <p className="warn">{error}</p>}
         <button className="active" disabled={busy}>{busy ? 'Vérification…' : 'Se connecter'}</button>
         <button type="button" onClick={() => { saveKey(DEMO_KEY); onDone(); }}>Essayer en démo</button>
