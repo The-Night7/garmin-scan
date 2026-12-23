@@ -12,7 +12,13 @@ Clé : https://connect.garmin.com/app/settings/personalApiToken
 | `mobile/` | Application mobile Expo (React Native)   |
 | `shared/` | Client Garmin, endpoints, formatage      |
 
-## Lancer
+## Installer l'application Android
+
+Crée une release sur GitHub (bouton « Publish release ») : l'action compile l'APK et
+l'attache à la release. Télécharge-le sur le téléphone et ouvre-le (autoriser l'installation
+depuis cette source).
+
+## Développer
 
 ```bash
 npm install
@@ -24,7 +30,7 @@ Web, sur http://localhost:8787 :
 npm run web
 ```
 
-Mobile (QR code à scanner avec Expo Go) :
+Mobile, en mode développement :
 
 ```bash
 npm run mobile
