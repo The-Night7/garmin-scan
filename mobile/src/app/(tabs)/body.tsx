@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { today } from '@garmin/shared/dates';
-import { bodyEndpoints } from '@garmin/shared/endpoints';
-import { Card, DayPicker, RangePicker, Screen } from '../../ui/kit';
+import { Text } from 'react-native';
+import { BodyMap } from '../../ui/BodyMap';
+import { DayPicker, RangePicker, Screen, s } from '../../ui/kit';
 
 export default function Body() {
   const [day, setDay] = useState(today);
@@ -10,7 +11,8 @@ export default function Body() {
     <Screen>
       <DayPicker day={day} onChange={setDay} />
       <RangePicker days={days} onChange={setDays} />
-      {bodyEndpoints(day, days).map((e) => <Card key={e.title} {...e} />)}
+      <Text style={[s.status, { textAlign: 'center' }]}>Touche une étiquette pour voir le détail.</Text>
+      <BodyMap day={day} days={days} />
     </Screen>
   );
 }

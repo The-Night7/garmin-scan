@@ -4,6 +4,7 @@ import * as E from '@garmin/shared/endpoints';
 import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { clearCache, deleteKey, fetchToken, forgetToken, loadKey, saveKey } from './garmin';
+import { BodyMap, Brief } from './BodyMap';
 import { Card, DayPicker, RangePicker } from './kit';
 import { Activities, ActivityDetail, Settings } from './pages';
 import './style.css';
@@ -96,8 +97,10 @@ function App() {
         {(tab === 'today' || ranged !== null) && <DayPicker day={day} onChange={setDay} />}
         {ranged !== null && <RangePicker days={days} onChange={setDays} />}
         <div className="grid" key={tab}>
+          {tab === 'today' && <Brief day={day} />}
+          {tab === 'body' && <BodyMap day={day} days={days} />}
           {tab === 'today' && E.dayEndpoints(day).map((e) => <Card key={e.title} {...e} />)}
-          {ranged?.(day, days).map((e) => <Card key={e.title} {...e} />)}
+          {tab !== 'body' && ranged?.(day, days).map((e) => <Card key={e.title} {...e} />)}
           {tab === 'activities' && <Activities />}
           {tab === 'activity' && /^\d+$/.test(id ?? '') && <ActivityDetail id={id!} />}
           {tab === 'settings' && <Settings onSignOut={signOut} />}

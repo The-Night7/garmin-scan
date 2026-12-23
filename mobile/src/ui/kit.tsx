@@ -55,7 +55,7 @@ export function Card({ title, help, icon, kind, path }: Endpoint) {
       {error && <Text style={s.error}>{error}</Text>}
       {empty && <Text style={s.status}>Rien d'enregistré pour cette période.</Text>}
       <Blocks blocks={list} />
-      {!empty && data !== undefined && (
+      {!empty && data !== undefined && kind !== 'profile' && (
         <>
           <Pressable onPress={() => setOpen(!open)}>
             <Text style={s.link}>{open ? 'Masquer les détails' : list.length ? 'Tous les détails' : 'Voir les données reçues'}</Text>

@@ -2,7 +2,7 @@ import type { Point } from '@garmin/shared/format';
 
 const W = 600;
 const H = 160;
-const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
 export function Chart({ title, unit = '', color = '#3fb6ff', points, bars }: {
   title: string; unit?: string; color?: string; points: Point[]; bars?: boolean;

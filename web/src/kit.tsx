@@ -28,7 +28,7 @@ export function Card({ title, help, icon, kind, path }: Endpoint) {
       {error && <p className="warn">{error}</p>}
       {empty && <p className="muted">Rien d'enregistré pour cette période.</p>}
       <Blocks blocks={list} />
-      {!empty && data !== undefined && (
+      {!empty && data !== undefined && kind !== 'profile' && (
         <>
           <button className="link" onClick={() => setOpen(!open)}>
             {open ? 'Masquer les détails' : list.length ? 'Tous les détails' : 'Voir les données reçues'}

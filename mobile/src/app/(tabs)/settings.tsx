@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { ACTIVITY_TYPES, PROFILE } from '@garmin/shared/endpoints';
+import { PROFILE } from '@garmin/shared/endpoints';
 import { useSession } from '../../lib/session';
 import { cacheCount, clearCache } from '../../lib/storage';
 import { syncOffline } from '../../lib/garmin';
@@ -44,7 +44,6 @@ export default function Settings() {
         <Button subtle title="Oublier ma clé et mes données" onPress={() => { if (!busy) signOut(); }} />
       </View>
       <Card {...PROFILE} />
-      <Card {...ACTIVITY_TYPES} />
       <PrivacyLink />
     </Screen>
   );

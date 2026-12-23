@@ -3,7 +3,7 @@ import { addDays } from './dates';
 
 export type Kind =
   | 'summary' | 'summaries' | 'steps' | 'stress' | 'battery' | 'heart' | 'sleep' | 'sleepHistory'
-  | 'hrv' | 'hrvTrend' | 'vo2' | 'fitnessAge' | 'spo2' | 'zones' | 'weight' | 'hydration' | 'other';
+  | 'hrv' | 'hrvTrend' | 'vo2' | 'fitnessAge' | 'spo2' | 'zones' | 'weight' | 'hydration' | 'profile' | 'other';
 export type Endpoint = { title: string; help: string; icon: string; kind: Kind; path: string };
 
 const ep = (icon: string, title: string, help: string, kind: Kind, path: string): Endpoint =>
@@ -18,21 +18,21 @@ const heartRate = (day: string) => `/wellness-service/wellness/dailyHeartRate?da
 const stress = (start: string, end: string) => `/usersummary-service/stats/stress/daily/${start}/${end}`;
 
 export const dayEndpoints = (day: string): Endpoint[] => [
-  ep('📋', 'Ta journée en bref', 'Les chiffres clés du jour choisi.', 'summary', summaries(day, day)),
   ep('🔋', 'Body Battery', "Ton niveau d'énergie, de 0 à 100.", 'battery', battery(day, day)),
   ep('❤️', 'Fréquence cardiaque', 'Battements par minute au fil de la journée.', 'heart', heartRate(day)),
   ep('😮‍💨', 'Stress', '0–25 repos, 26–50 faible, 51–75 moyen, 76–100 élevé.', 'stress', stress(day, day)),
   ep('🧘', 'Activités bien-être', 'Méditation, respiration et autres.', 'other',
     `/wellnessactivity-service/activity/summary/range/${day}/${day}`),
+  ep('📋', 'Résumé Garmin', 'Le bilan du jour envoyé par Garmin.', 'summary', summaries(day, day)),
 ];
 
 export const trendEndpoints = (day: string, days: number): Endpoint[] => {
   const { start, end } = range(day, days);
   return [
-    ep('📈', 'Jour après jour', `Évolution sur ${days} jours.`, 'summaries', summaries(start, end)),
     ep('👟', 'Pas', 'Nombre de pas par jour.', 'steps', `/usersummary-service/stats/steps/daily/${start}/${end}`),
     ep('😮‍💨', 'Stress', 'Stress moyen par jour (0 à 100).', 'stress', stress(start, end)),
     ep('🔋', 'Body Battery', 'Énergie rechargée et dépensée par jour.', 'battery', battery(start, end)),
+    ep('📈', 'Jour après jour', `Évolution sur ${days} jours.`, 'summaries', summaries(start, end)),
   ];
 };
 
@@ -72,7 +72,6 @@ export const bodyEndpoints = (day: string, days: number): Endpoint[] => {
   ];
 };
 
-export const PROFILE = ep('👤', 'Profil Garmin', 'Tes réglages de profil.', 'other', '/userprofile-service/userprofile/settings');
-export const ACTIVITY_TYPES = ep('🏷️', "Types d'activité", 'Liste Garmin.', 'other', '/activity-service/activity/activityTypes/simple');
+export const PROFILE = ep('👤', 'Profil Garmin', 'Tes préférences sur Garmin Connect.', 'profile', '/userprofile-service/userprofile/settings');
 export const activitiesPath = (start: number, limit: number) =>
   `/activitylist-service/activities/search/activities?start=${start}&limit=${limit}`;

@@ -46,10 +46,10 @@ footer { font-size: 11px; opacity: .8; }
 .chart figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .chart figcaption span, .scale, .axis { color: var(--muted); font-size: 12px; }
 .plot { display: flex; gap: 6px; }
-.scale { display: flex; flex-direction: column; justify-content: space-between; min-width: 36px; text-align: right; }
+.scale { display: flex; flex-direction: column; justify-content: space-between; width: 48px; white-space: nowrap; text-align: right; }
 .chart svg { flex: 1; min-width: 0; height: 160px; display: block; }
 .chart line { stroke: var(--line); vector-effect: non-scaling-stroke; }
-.axis { display: flex; justify-content: space-between; padding-left: 42px; }
+.axis { display: flex; justify-content: space-between; padding-left: 54px; }
 
 .split { display: flex; height: 22px; border-radius: 11px; overflow: hidden; gap: 2px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
@@ -77,3 +77,17 @@ dd { font-size: 17px; font-weight: 600; }
   h1.page { display: none; }
   .map { height: 320px; }
 }
+
+.center { text-align: center; margin-bottom: 8px; }
+.body-map { position: relative; max-width: 480px; margin: 0 auto; aspect-ratio: 360 / 600; }
+.body-map svg { width: 100%; height: 100%; display: block; }
+.body-map .spot { position: absolute; }
+.brief { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+.spot { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 4px 7px; display: flex; flex-direction: column; justify-content: center; text-align: left; overflow: hidden; white-space: nowrap; }
+.spot:hover { background: var(--tile); }
+.spot span { color: var(--muted); font-size: 11px; letter-spacing: -.2px; }
+.spot b { font-size: 18px; }
+dialog { margin: auto; width: min(720px, 94vw); max-height: 88vh; border: 0; border-radius: 20px; background: var(--bg); color: var(--text); overflow: auto; }
+dialog::backdrop { background: #000a; }
+.sheet { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.sheet > header { display: flex; justify-content: space-between; align-items: center; }

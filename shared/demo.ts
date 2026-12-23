@@ -74,6 +74,9 @@ export function demoResponse(path: string): unknown {
     return [{ zone1Floor: 98, zone2Floor: 117, zone3Floor: 137, zone4Floor: 156, zone5Floor: 176, maxHeartRateUsed: 195 }];
   }
   if (path.includes('weight-service')) return { dailyWeightSummaries: each((calendarDate, i) => ({ calendarDate, weight: wave(i, 64000, 500, 3) })) };
+  if (path.includes('userprofile')) {
+    return { measurementSystem: 'metric', hydrationMeasurementUnit: 'milliliter', timeFormat: { formatKey: 'time_twenty_four_hr' }, firstDayOfWeek: { dayName: 'monday' } };
+  }
   return null;
 }
 

@@ -1,5 +1,5 @@
 import { activityLine, activityStats, bySport, prettyDate, records, toActivities, totals } from '@garmin/shared/activities';
-import { ACTIVITY_TYPES, PROFILE } from '@garmin/shared/endpoints';
+import { PROFILE } from '@garmin/shared/endpoints';
 import { find } from '@garmin/shared/insights';
 import { trackBlocks } from '@garmin/shared/track';
 import { useMemo, useState } from 'react';
@@ -133,7 +133,6 @@ export function Settings({ onSignOut }: { onSignOut: () => void }) {
         <button disabled={busy} onClick={onSignOut}>Oublier ma clé et mes données</button>
       </article>
       <Card {...PROFILE} />
-      <Card {...ACTIVITY_TYPES} />
     </>
   );
 }

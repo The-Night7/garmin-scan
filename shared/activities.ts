@@ -17,7 +17,7 @@ export function toActivities(data: unknown): Activity[] {
   if (!Array.isArray(data)) return [];
   return data.filter(isObj).map((a) => {
     const type = String(find(a.activityType, 'typeKey') ?? 'other');
-    const [, sport, icon, color] = SPORTS.find(([re]) => re.test(type)) ?? [null, label(type), '🏅', C.red];
+    const [, sport, icon, color] = SPORTS.find(([re]) => re.test(type)) ?? [null, type === 'other' ? 'Autre' : label(type), '🏅', C.red];
     return {
       id: String(a.activityId), name: String(a.activityName ?? sport), type, sport, icon, color,
       date: String(a.startTimeLocal ?? ''),

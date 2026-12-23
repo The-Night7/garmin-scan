@@ -1,6 +1,6 @@
 // Transforme les réponses Garmin en blocs lisibles. Un champ absent est simplement ignoré.
 import type { Kind } from './endpoints';
-import { duration, isObj, timeSeries, type Obj, type Point } from './format';
+import { duration, isObj, label, timeSeries, type Obj, type Point } from './format';
 
 export type Stat = { label: string; value: string; hint?: string; color?: string; progress?: number };
 export type Block =
@@ -91,6 +91,12 @@ function curve(data: unknown, key: string, title: string, unit: string, color: s
   const raw = find(data, key);
   return Array.isArray(raw) ? chart(title, unit, color, timeSeries(key, raw) ?? []) : [];
 }
+
+const PREFERENCES: Record<string, string> = {
+  metric: 'Métriques', statute_us: 'Américaines', statute_uk: 'Britanniques', milliliter: 'Millilitres', cup: 'Tasses', ounce: 'Onces',
+  time_twelve_hr: '12 heures', time_twenty_four_hr: '24 heures', monday: 'Lundi', sunday: 'Dimanche', saturday: 'Samedi',
+};
+const HRV_STATUS: Record<string, string> = { BALANCED: 'Équilibrée', UNBALANCED: 'Déséquilibrée', LOW: 'Basse', POOR: 'Faible', NONE: 'Indisponible' };
 
 function summary(d: unknown): Block[] {
   const steps = num(d, 'totalSteps');
@@ -201,7 +207,7 @@ export function blocks(kind: Kind, data: unknown): Block[] {
       return stats([
         stat('Cette nuit', num(data, 'lastNightAvg'), (n) => `${fr(n)} ms`, { color: C.green }),
         stat('Moyenne 7 jours', num(data, 'weeklyAvg'), (n) => `${fr(n)} ms`, { color: C.blue }),
-        typeof find(data, 'status') === 'string' && { label: 'État', value: String(find(data, 'status')), color: C.violet },
+        typeof find(data, 'status') === 'string' && { label: 'État', value: HRV_STATUS[String(find(data, 'status'))] ?? label(String(find(data, 'status'))), color: C.violet },
       ]);
     case 'hrvTrend':
       return chart('VFC de nuit', 'ms', C.green, daily(data, (i) => num(i, 'lastNightAvg')));
@@ -244,7 +250,36 @@ export function blocks(kind: Kind, data: unknown): Block[] {
     }
     case 'hydration':
       return chart('Eau bue', 'ml', C.blue, daily(data, (i) => num(i, 'valueInML')), true);
+    case 'profile': {
+      const items = ([
+        ['Unités', 'measurementSystem'], ['Hydratation', 'hydrationMeasurementUnit'],
+        ["Format de l'heure", 'timeFormat'], ['Début de semaine', 'firstDayOfWeek'],
+      ] as const).flatMap(([name, key]) => {
+        const raw = find(data, key);
+        const code = String((isObj(raw) ? raw.formatKey ?? raw.dayName : raw) ?? '').toLowerCase();
+        return code ? [{ label: name, value: PREFERENCES[code] ?? label(code) }] : [];
+      });
+      return items.length ? [{ type: 'rows', rows: items }] : [];
+    }
     default:
       return [];
   }
+}
+
+/** Une valeur courte pour une étiquette ; null quand il n'y a rien à montrer. */
+export function headline(kind: Kind, data: unknown, day: string): { value: string; hint?: string } | null {
+  if (data === null || data === undefined) return null;
+  const list = blocks(kind, data);
+  const line = list.find((b) => b.type === 'chart');
+  const last = line?.type === 'chart' ? line.points.at(-1) : undefined;
+  if (kind === 'battery' && last) return { value: fr(last.y), hint: `à ${last.x}` };
+  const first = list.find((b) => b.type === 'stats');
+  if (first?.type === 'stats') {
+    const { value, label: name, hint } = first.items[0]!;
+    return { value, hint: hint ?? (kind === 'heart' ? name : undefined) };
+  }
+  if (last && line?.type === 'chart') {
+    return { value: `${fr(last.y, 1)} ${line.unit}`.trim(), hint: last.x === shortDay(day) ? undefined : `le ${last.x}` };
+  }
+  return hasContent(data) ? { value: 'Voir' } : null;
 }

@@ -5,7 +5,7 @@ import Svg, { Line, Path, Rect } from 'react-native-svg';
 import { colors } from './theme';
 
 const H = 140;
-const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 1 });
 
 export function Chart({ title, unit = '', color = colors.accent, points, bars }: {
   title: string; unit?: string; color?: string; points: Point[]; bars?: boolean;
@@ -31,8 +31,8 @@ export function Chart({ title, unit = '', color = colors.accent, points, bars }:
       </View>
       <View style={s.plot}>
         <View style={s.scale}>
-          <Text style={s.muted}>{fr(max)}</Text>
-          <Text style={s.muted}>{fr(min)}</Text>
+          <Text style={s.muted} numberOfLines={1}>{fr(max)}</Text>
+          <Text style={s.muted} numberOfLines={1}>{fr(min)}</Text>
         </View>
         <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {width > 0 && (
@@ -50,7 +50,7 @@ export function Chart({ title, unit = '', color = colors.accent, points, bars }:
           )}
         </View>
       </View>
-      <View style={[s.between, { paddingLeft: 38 }]}>
+      <View style={[s.between, { paddingLeft: 50 }]}>
         <Text style={s.muted}>{data[0]!.x}</Text>
         <Text style={s.muted}>{data[Math.floor(data.length / 2)]!.x}</Text>
         <Text style={s.muted}>{data[data.length - 1]!.x}</Text>
@@ -65,5 +65,5 @@ const s = StyleSheet.create({
   title: { color: colors.text, fontWeight: '700', flexShrink: 1 },
   muted: { color: colors.muted, fontSize: 11 },
   plot: { flexDirection: 'row', gap: 6 },
-  scale: { width: 32, justifyContent: 'space-between', alignItems: 'flex-end' },
+  scale: { width: 44, justifyContent: 'space-between', alignItems: 'flex-end' },
 });

@@ -44,6 +44,8 @@ const lastPart = (key: string) => key.split('.').pop()!;
 export function format(key: string, value: unknown): string {
   const k = lastPart(key);
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
+  // Codes Garmin du type « multi_sport » : rendus lisibles.
+  if (typeof value === 'string' && /^[a-z]+(_[a-z\d]+)+$/i.test(value)) return label(value.toLowerCase());
   if (typeof value !== 'number') return String(value);
   if (/timestamp/i.test(k) && value > 1e11) return new Date(value).toLocaleString('fr-FR');
   // Horodatage en millisecondes, quel que soit le nom du champ.

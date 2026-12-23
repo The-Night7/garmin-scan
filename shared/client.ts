@@ -63,6 +63,15 @@ export function createGarmin(platform: Platform) {
   // Jeton gardé en mémoire seulement (24 h, sans renouvellement : on en redemande un).
   let token: { value: string; expiresAt: number; key: string } | null = null;
   const forgetToken = () => { token = null; };
+  // Plusieurs cartes peuvent demander la même chose en même temps : une seule requête part.
+  const pending = new Map<string, Promise<unknown>>();
+  function once<T>(id: string, run: () => Promise<T>): Promise<T> {
+    const current = pending.get(id) as Promise<T> | undefined;
+    if (current) return current;
+    const next = run().finally(() => pending.delete(id));
+    pending.set(id, next);
+    return next;
+  }
 
   async function request(path: string, init: RequestInit): Promise<Response> {
     try {
@@ -74,6 +83,10 @@ export function createGarmin(platform: Platform) {
 
   async function fetchToken(key: string): Promise<string> {
     if (token && token.key === key && token.expiresAt - Date.now() > 60_000) return token.value;
+    return once(`token:${key}`, () => createToken(key));
+  }
+
+  async function createToken(key: string): Promise<string> {
     const res = await request(TOKEN_PATH, { method: 'POST', headers: { Authorization: `ApiKey ${key}` } });
     if (!res.ok) {
       const message = res.status === 401 ? explain(401) : `Garmin a refusé de créer le jeton (code ${res.status}).`;
@@ -102,7 +115,12 @@ export function createGarmin(platform: Platform) {
   }
 
   async function get(path: string): Promise<unknown> {
-    if ((await platform.loadKey()) === DEMO_KEY) return demoResponse(path);
+    const key = await platform.loadKey();
+    if (key === DEMO_KEY) return demoResponse(path);
+    return once(`${key}:${path}`, () => download(path));
+  }
+
+  async function download(path: string): Promise<unknown> {
     const res = await authorized(path);
     const text = await res.text();
     if (!text) return null;
@@ -207,10 +225,10 @@ export function createGarmin(platform: Platform) {
   async function syncOffline(onProgress: (done: number, total: number) => void) {
     const day = today();
     const list = E.activitiesPath(0, PAGE);
-    const paths = new Set<string>([E.PROFILE.path, E.ACTIVITY_TYPES.path, list]);
+    const paths = new Set<string>([E.PROFILE.path, list]);
     for (let i = 0; i < 7; i++) {
       const d = addDays(day, -i);
-      for (const fn of [E.sleepEndpoints, E.heartEndpoints, E.bodyEndpoints]) {
+      for (const fn of [E.trendEndpoints, E.sleepEndpoints, E.heartEndpoints, E.bodyEndpoints]) {
         for (const e of fn(d, 7)) paths.add(e.path);
       }
       for (const e of E.dayEndpoints(d)) paths.add(e.path);
