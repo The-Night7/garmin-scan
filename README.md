@@ -38,6 +38,7 @@ npm run mobile
 
 ## Notes
 
+- Carte : fond OpenStreetMap. Les zones affichées sont donc demandées à leurs serveurs.
 - Garmin refuse les appels directs depuis un navigateur : le serveur Vite local les relaie.
   Sur le web, la clé est stockée dans le navigateur, sans chiffrement.
 - Sur mobile, l'application appelle Garmin directement et la clé est dans le trousseau chiffré.

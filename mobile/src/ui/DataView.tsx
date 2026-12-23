@@ -44,7 +44,7 @@ export function DataView({ value, name = '', depth = 0 }: { value: unknown; name
   if (Array.isArray(value)) {
     if (!value.length) return <Text style={s.tileLabel}>Aucune donnée.</Text>;
     const points = timeSeries(name, value);
-    if (points) return <Chart field={name} points={points} />;
+    if (points) return <Chart title={label(name)} points={points} />;
     if (value.every(isScalar)) return <Text style={s.tileLabel}>{value.slice(0, 30).join(', ')}</Text>;
     if (value.length === 1) return <DataView value={value[0]} name={name} depth={depth} />;
     const series = dailySeries(value);
@@ -52,8 +52,7 @@ export function DataView({ value, name = '', depth = 0 }: { value: unknown; name
       <View style={s.block}>
         {series.slice(0, 8).map((serie) => (
           <View key={serie.key}>
-            <Text style={s.heading}>{label(serie.key)}</Text>
-            <Chart field={serie.key} points={serie.points} />
+            <Chart title={label(serie.key)} points={serie.points} />
           </View>
         ))}
         <List name={name} items={series.length ? [...value].reverse() : value} depth={depth} />

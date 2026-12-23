@@ -6,10 +6,10 @@ import { colors } from '../../ui/theme';
 type Icon = ComponentProps<typeof Ionicons>['name'];
 const TABS: [string, string, Icon][] = [
   ['index', "Aujourd'hui", 'today'],
+  ['activities', 'Activités', 'map'],
   ['trends', 'Tendances', 'trending-up'],
   ['sleep', 'Sommeil', 'moon'],
   ['heart', 'Cœur', 'heart'],
-  ['activities', 'Activités', 'bicycle'],
   ['body', 'Corps', 'body'],
   ['settings', 'Réglages', 'settings'],
 ];

@@ -3,6 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { addDays, prettyDay, today } from '@garmin/shared/dates';
 import type { Endpoint } from '@garmin/shared/endpoints';
 import { useGarmin } from '../lib/garmin';
+import { blocks } from '@garmin/shared/insights';
+import { Blocks } from './Blocks';
 import { DataView } from './DataView';
 import { colors } from './theme';
 
@@ -22,39 +24,47 @@ export function Button({ title, onPress, subtle }: { title: string; onPress: () 
   );
 }
 
-export function Card({ title, path }: Endpoint) {
+export function Heading({ icon, title, help }: { icon: string; title: string; help?: string }) {
+  return (
+    <View style={[s.row, { flex: 1 }]}>
+      <Text style={s.badge}>{icon}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={s.heading}>{title}</Text>
+        {!!help && <Text style={s.status}>{help}</Text>}
+      </View>
+    </View>
+  );
+}
+
+export function Card({ title, help, icon, kind, path }: Endpoint) {
   const { data, savedAt, live, loading, error, reload } = useGarmin(path);
-  const [raw, setRaw] = useState(false);
+  const [open, setOpen] = useState(false);
   const stamp = savedAt ? new Date(savedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  const empty = data === null || (Array.isArray(data) && !data.length);
+  const list = empty || data === undefined ? [] : blocks(kind, data);
 
   return (
     <View style={s.card}>
       <View style={s.row}>
-        <Text style={s.title}>{title}</Text>
+        <Heading icon={icon} title={title} help={help} />
         {loading && <ActivityIndicator color={colors.accent} />}
         <Pressable accessibilityLabel="Actualiser" onPress={reload} style={s.icon}>
           <Text style={s.link}>↻</Text>
         </Pressable>
       </View>
-      {savedAt !== undefined && (
-        <Text style={[s.status, { color: live ? colors.ok : colors.warn }]}>
-          {live ? '● En direct' : '● En cache'} · {stamp}
-        </Text>
-      )}
       {error && <Text style={s.error}>{error}</Text>}
-      {data !== undefined &&
-        (data === null ? <Text style={s.status}>Aucune donnée.</Text> : <DataView value={data} />)}
-      {data !== undefined && data !== null && (
+      {empty && <Text style={s.status}>Rien d'enregistré pour cette période.</Text>}
+      <Blocks blocks={list} />
+      {!empty && data !== undefined && (
         <>
-          <Pressable onPress={() => setRaw(!raw)}>
-            <Text style={s.link}>{raw ? 'Masquer le JSON' : 'Voir le JSON brut'}</Text>
+          <Pressable onPress={() => setOpen(!open)}>
+            <Text style={s.link}>{open ? 'Masquer les détails' : list.length ? 'Tous les détails' : 'Voir les données reçues'}</Text>
           </Pressable>
-          {raw && (
-            <Text selectable style={s.json}>
-              {JSON.stringify(data, null, 2).slice(0, 20000)}
-            </Text>
-          )}
+          {open && <DataView value={data} />}
         </>
+      )}
+      {savedAt !== undefined && (
+        <Text style={[s.status, { color: live ? colors.ok : colors.warn }]}>{live ? '● En direct' : '● En cache'} · {stamp}</Text>
       )}
     </View>
   );
@@ -93,7 +103,8 @@ export const s = StyleSheet.create({
   error: { color: colors.warn, fontSize: 13 },
   link: { color: colors.accent, fontSize: 14 },
   icon: { paddingHorizontal: 8, paddingVertical: 2 },
-  json: { color: colors.muted, fontFamily: 'monospace', fontSize: 11 },
+  heading: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  badge: { fontSize: 20, width: 40, height: 40, lineHeight: 40, textAlign: 'center', backgroundColor: colors.tile, borderRadius: 12, overflow: 'hidden' },
   button: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' },
   subtle: { backgroundColor: colors.tile },
   buttonText: { color: '#04121c', fontWeight: '700' },

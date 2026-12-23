@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { addDays, today } from './dates';
 import * as E from './endpoints';
 import { isObj } from './format';
+import { parseTrack, type Track } from './track';
 
 export type Cached = { data: unknown; savedAt: number };
 export type Platform = {
@@ -54,6 +55,9 @@ export function parseToken(text: string): string | null {
   return typeof value === 'string' && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(value) ? value : null;
 }
 
+const PAGE = 100;
+const MAX_PAGES = 5;
+
 export function createGarmin(platform: Platform) {
   // Jeton gardé en mémoire seulement (24 h, sans renouvellement : on en redemande un).
   let token: { value: string; expiresAt: number; key: string } | null = null;
@@ -83,7 +87,7 @@ export function createGarmin(platform: Platform) {
     return token.value;
   }
 
-  async function get(path: string): Promise<unknown> {
+  async function authorized(path: string): Promise<Response> {
     const key = await platform.loadKey();
     if (!key) throw new GarminError('Aucune clé enregistrée.');
     const call = async () => request(path, { headers: { Authorization: `Bearer ${await fetchToken(key)}` } });
@@ -93,6 +97,11 @@ export function createGarmin(platform: Platform) {
       res = await call();
     }
     if (!res.ok) throw new GarminError(explain(res.status), res.status);
+    return res;
+  }
+
+  async function get(path: string): Promise<unknown> {
+    const res = await authorized(path);
     const text = await res.text();
     if (!text) return null;
     try {
@@ -132,10 +141,69 @@ export function createGarmin(platform: Platform) {
     return { ...current, reload };
   }
 
+  // Toutes les activités, page par page (cache d'abord, puis en direct).
+  function useActivities() {
+    const [state, setState] = useState<{ items: unknown[]; loading: boolean; error?: string }>({ items: [], loading: true });
+    useEffect(() => {
+      let cancelled = false;
+      (async () => {
+        const cached: unknown[] = [];
+        for (let i = 0; i < MAX_PAGES; i++) {
+          const page = await platform.readCache(E.activitiesPath(i * PAGE, PAGE)).catch(() => null);
+          if (!page || !Array.isArray(page.data)) break;
+          cached.push(...page.data);
+        }
+        if (!cancelled && cached.length) setState({ items: cached, loading: true });
+        const live: unknown[] = [];
+        try {
+          for (let i = 0; i < MAX_PAGES && !cancelled; i++) {
+            const path = E.activitiesPath(i * PAGE, PAGE);
+            const data = await get(path);
+            await platform.writeCache(path, data);
+            if (!Array.isArray(data)) break;
+            live.push(...data);
+            if (data.length < PAGE) break;
+          }
+          if (!cancelled) setState({ items: live, loading: false });
+        } catch (e) {
+          const items = live.length > cached.length ? live : cached;
+          if (!cancelled) setState({ items, loading: false, error: (e as Error).message });
+        }
+      })();
+      return () => { cancelled = true; };
+    }, []);
+    return state;
+  }
+
+  // Le tracé d'une activité ne change pas : une fois en cache, on ne le retélécharge pas.
+  async function getTrack(id: string): Promise<Track> {
+    const cacheKey = `track:${id}`;
+    const cached = await platform.readCache(cacheKey).catch(() => null);
+    if (cached) return cached.data as Track;
+    const res = await authorized(`/download-service/files/activity/${encodeURIComponent(id)}`);
+    const track = parseTrack(new Uint8Array(await res.arrayBuffer()));
+    await platform.writeCache(cacheKey, track);
+    return track;
+  }
+
+  function useTrack(id: string) {
+    const [state, setState] = useState<{ track?: Track; error?: string }>({});
+    useEffect(() => {
+      let cancelled = false;
+      setState({});
+      getTrack(id).then(
+        (track) => { if (!cancelled) setState({ track }); },
+        (e) => { if (!cancelled) setState({ error: (e as Error).message }); },
+      );
+      return () => { cancelled = true; };
+    }, [id]);
+    return state;
+  }
+
   // Télécharge à l'avance ce que les écrans affichent, pour la consultation hors ligne.
   async function syncOffline(onProgress: (done: number, total: number) => void) {
     const day = today();
-    const list = E.activitiesPath(0, 20);
+    const list = E.activitiesPath(0, PAGE);
     const paths = new Set<string>([E.PROFILE.path, E.ACTIVITY_TYPES.path, list]);
     for (let i = 0; i < 7; i++) {
       const d = addDays(day, -i);
@@ -160,7 +228,8 @@ export function createGarmin(platform: Platform) {
         const data = await get(path);
         if (!(await platform.writeCache(path, data))) failed++;
         if (path === list && Array.isArray(data)) {
-          for (const a of data.filter(isObj)) {
+          for (const a of data.filter(isObj).slice(0, 20)) {
+            await getTrack(String(a.activityId)).catch(() => {}); // activité sans tracé : on continue
             queue.push(`/activity-service/activity/${a.activityId}`, `/activity-service/activity/${a.activityId}/workouts`);
           }
         }
@@ -174,5 +243,5 @@ export function createGarmin(platform: Platform) {
     return { done, failed };
   }
 
-  return { get, fetchToken, forgetToken, useGarmin, syncOffline };
+  return { get, fetchToken, forgetToken, useGarmin, useActivities, useTrack, syncOffline };
 }

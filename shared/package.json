@@ -3,8 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "exports": { "./*": "./*.ts" },
-  "scripts": { "typecheck": "tsc --noEmit" },
-  "peerDependencies": { "react": "19.3.0" },
-  "devDependencies": { "@types/react": "~19.3.0", "typescript": "~6.0.3" }
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "leaflet": "^1.9.4",
+    "typescript": "~6.0.3"
+  },
+  "dependencies": {
+    "@garmin/fitsdk": "^21.223.0",
+    "fflate": "^0.8.4"
+  }
 }

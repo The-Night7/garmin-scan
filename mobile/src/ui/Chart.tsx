@@ -1,47 +1,69 @@
+import type { Point } from '@garmin/shared/format';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Line, Path } from 'react-native-svg';
-import { format, type Point } from '@garmin/shared/format';
+import Svg, { Line, Path, Rect } from 'react-native-svg';
 import { colors } from './theme';
 
-const H = 120;
+const H = 140;
+const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
-export function Chart({ field, points }: { field: string; points: Point[] }) {
+export function Chart({ title, unit = '', color = colors.accent, points, bars }: {
+  title: string; unit?: string; color?: string; points: Point[]; bars?: boolean;
+}) {
   const [width, setWidth] = useState(0);
   if (points.length < 2) return null;
-  const step = Math.ceil(points.length / 300);
+  const step = Math.ceil(points.length / 200);
   const data = points.filter((_, i) => i % step === 0);
   const ys = data.map((p) => p.y);
-  const min = Math.min(...ys);
   const max = Math.max(...ys);
+  const min = bars ? 0 : Math.min(...ys);
   const span = max - min || 1;
-  const path = data
-    .map((p, i) => `${i ? 'L' : 'M'}${((i / (data.length - 1)) * width).toFixed(1)},${(H - 6 - ((p.y - min) / span) * (H - 12)).toFixed(1)}`)
-    .join(' ');
+  const avg = ys.reduce((a, b) => a + b, 0) / ys.length;
+  const y = (v: number) => H - 4 - ((v - min) / span) * (H - 8);
+  const line = data.map((p, i) => `${i ? 'L' : 'M'}${((i / (data.length - 1)) * width).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
+  const slot = width / data.length;
 
   return (
     <View style={s.wrap}>
-      <Text style={s.legend}>
-        min {format(field, min)} · max {format(field, max)} · dernier {format(field, data[data.length - 1]!.y)}
-      </Text>
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <Svg width={width} height={H}>
-          {[6, H / 2, H - 6].map((y) => (
-            <Line key={y} x1={0} x2={width} y1={y} y2={y} stroke={colors.line} strokeWidth={1} />
-          ))}
-          {width > 0 && <Path d={path} stroke={colors.accent} strokeWidth={2} fill="none" />}
-        </Svg>
+      <View style={s.between}>
+        <Text style={s.title}>{title}</Text>
+        <Text style={s.muted}>moyenne {fr(avg)} {unit}</Text>
       </View>
-      <View style={s.axis}>
-        <Text style={s.legend}>{data[0]!.x}</Text>
-        <Text style={s.legend}>{data[data.length - 1]!.x}</Text>
+      <View style={s.plot}>
+        <View style={s.scale}>
+          <Text style={s.muted}>{fr(max)}</Text>
+          <Text style={s.muted}>{fr(min)}</Text>
+        </View>
+        <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          {width > 0 && (
+            <Svg width={width} height={H}>
+              {[4, H / 2, H - 4].map((v) => <Line key={v} x1={0} x2={width} y1={v} y2={v} stroke={colors.line} />)}
+              {bars
+                ? data.map((p, i) => (
+                    <Rect key={i} x={i * slot + slot * 0.15} width={slot * 0.7} y={y(p.y)} height={H - 4 - y(p.y)} fill={color} rx={2} />
+                  ))
+                : <>
+                    <Path d={`${line} L${width},${H} L0,${H} Z`} fill={color} fillOpacity={0.12} />
+                    <Path d={line} stroke={color} strokeWidth={2} fill="none" />
+                  </>}
+            </Svg>
+          )}
+        </View>
+      </View>
+      <View style={[s.between, { paddingLeft: 38 }]}>
+        <Text style={s.muted}>{data[0]!.x}</Text>
+        <Text style={s.muted}>{data[Math.floor(data.length / 2)]!.x}</Text>
+        <Text style={s.muted}>{data[data.length - 1]!.x}</Text>
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 4 },
-  legend: { color: colors.muted, fontSize: 12 },
-  axis: { flexDirection: 'row', justifyContent: 'space-between' },
+  wrap: { gap: 6 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  title: { color: colors.text, fontWeight: '700', flexShrink: 1 },
+  muted: { color: colors.muted, fontSize: 11 },
+  plot: { flexDirection: 'row', gap: 6 },
+  scale: { width: 32, justifyContent: 'space-between', alignItems: 'flex-end' },
 });

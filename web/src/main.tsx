@@ -8,8 +8,8 @@ import { Activities, ActivityDetail, Settings } from './pages';
 import './style.css';
 
 const TABS = [
-  ['today', "Aujourd'hui"], ['trends', 'Tendances'], ['sleep', 'Sommeil'], ['heart', 'Cœur'],
-  ['activities', 'Activités'], ['body', 'Corps'], ['settings', 'Réglages'],
+  ['today', '🏠', "Aujourd'hui"], ['activities', '🗺️', 'Activités'], ['trends', '📈', 'Tendances'],
+  ['sleep', '🌙', 'Sommeil'], ['heart', '❤️', 'Cœur'], ['body', '⚖️', 'Corps'], ['settings', '⚙️', 'Réglages'],
 ] as const;
 
 const RANGED = { trends: E.trendEndpoints, sleep: E.sleepEndpoints, heart: E.heartEndpoints, body: E.bodyEndpoints };
@@ -85,11 +85,12 @@ function App() {
     <>
       <nav>
         <h1>Garmin Scan</h1>
-        {TABS.map(([name, title]) => (
-          <a key={name} href={`#/${name}`} className={current === name ? 'active' : ''}>{title}</a>
+        {TABS.map(([name, icon, title]) => (
+          <a key={name} href={`#/${name}`} className={current === name ? 'active' : ''}>{icon} {title}</a>
         ))}
       </nav>
       <main>
+        <h1 className="page">{TABS.find(([name]) => name === current)?.[2]}</h1>
         {(tab === 'today' || ranged !== null) && <DayPicker day={day} onChange={setDay} />}
         {ranged !== null && <RangePicker days={days} onChange={setDays} />}
         <div className="grid" key={tab}>

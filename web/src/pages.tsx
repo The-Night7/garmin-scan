@@ -1,60 +1,105 @@
-import { activitiesPath, ACTIVITY_TYPES, PROFILE } from '@garmin/shared/endpoints';
-import { format, isObj, label, type Obj } from '@garmin/shared/format';
-import { useState } from 'react';
-import { cacheCount, clearCache, syncOffline, useGarmin } from './garmin';
+import { activityLine, activityStats, bySport, prettyDate, records, toActivities, totals } from '@garmin/shared/activities';
+import { ACTIVITY_TYPES, PROFILE } from '@garmin/shared/endpoints';
+import { find } from '@garmin/shared/insights';
+import { trackBlocks } from '@garmin/shared/track';
+import { useMemo, useState } from 'react';
+import { Blocks, Stats } from './Blocks';
+import { cacheCount, clearCache, syncOffline, useActivities, useGarmin, useTrack } from './garmin';
 import { Card } from './kit';
-
-const PAGE = 20;
-const STATS = ['distance', 'duration', 'averageHR', 'calories', 'elevationGain', 'averageSpeed'];
-
-function Page({ start, onMore }: { start: number; onMore?: () => void }) {
-  const { data, live, loading, error, reload } = useGarmin(activitiesPath(start, PAGE));
-  const items = Array.isArray(data) ? (data as unknown[]).filter(isObj) : [];
-  return (
-    <>
-      {loading && <p className="muted">Chargement…</p>}
-      {error && <p className="warn">{error}{data !== undefined ? ' Affichage du cache.' : ''}</p>}
-      {!loading && !live && <button onClick={reload}>Réessayer</button>}
-      {!loading && data !== undefined && !items.length && <p className="muted">Aucune activité.</p>}
-      {items.map((a: Obj) => (
-        <a key={String(a.activityId)} className="card" href={`#/activity/${a.activityId}`}>
-          <h2>{String(a.activityName ?? 'Activité')}</h2>
-          <p className="muted">
-            {String(a.startTimeLocal ?? '')}
-            {isObj(a.activityType) ? ` · ${label(String(a.activityType.typeKey ?? ''))}` : ''}
-          </p>
-          <dl className="tiles">
-            {STATS.filter((k) => typeof a[k] === 'number').map((k) => (
-              <div key={k}>
-                <dt>{label(k)}</dt>
-                <dd>{format(k, a[k])}</dd>
-              </div>
-            ))}
-          </dl>
-        </a>
-      ))}
-      {onMore && items.length === PAGE && <button onClick={onMore}>Charger plus</button>}
-    </>
-  );
-}
+import { MapFrame } from './MapFrame';
 
 export function Activities() {
-  const [pages, setPages] = useState(1);
+  const { items, loading, error } = useActivities();
+  const [sport, setSport] = useState('');
+  const [shown, setShown] = useState(30);
+  const all = useMemo(() => toActivities(items), [items]);
+  const list = useMemo(() => (sport ? all.filter((a) => a.sport === sport) : all), [all, sport]);
+  const markers = useMemo(
+    () => list.flatMap((a) => (a.lat === undefined || a.lon === undefined ? [] : [{
+      id: a.id, lat: a.lat, lon: a.lon, color: a.color, title: `${a.icon} ${a.name}`, sub: `${prettyDate(a.date)} · ${activityLine(a)}`,
+    }])),
+    [list],
+  );
+
   return (
     <>
-      {Array.from({ length: pages }, (_, i) => (
-        <Page key={i} start={i * PAGE} onMore={i === pages - 1 ? () => setPages(pages + 1) : undefined} />
-      ))}
+      {loading && <p className="muted wide">Chargement de tes activités…</p>}
+      {error && <p className="warn wide">{error}</p>}
+      {!loading && !all.length && <p className="muted wide">Aucune activité.</p>}
+      {all.length > 0 && (
+        <>
+          <div className="picker wide">
+            <button className={sport ? '' : 'active'} onClick={() => setSport('')}>Tous les sports</button>
+            {bySport(all).map((s) => (
+              <button key={s.sport} className={sport === s.sport ? 'active' : ''} onClick={() => setSport(s.sport)}>
+                {s.icon} {s.sport} ({s.count})
+              </button>
+            ))}
+          </div>
+          <article className="card wide"><Stats items={totals(list)} /></article>
+          <article className="card wide">
+            <header><span className="icon">🗺️</span><div><h2>Où tu as été</h2>
+              <p className="muted">{markers.length} activités situées. Clique sur un point pour le détail.</p></div></header>
+            <MapFrame markers={markers} />
+          </article>
+          <article className="card">
+            <header><span className="icon">🏆</span><div><h2>Tes records</h2></div></header>
+            {records(list).map((r) => (
+              <a key={r.title} className="row" href={`#/activity/${r.activity.id}`}>
+                <span className="icon">{r.activity.icon}</span>
+                <div><b>{r.title} : {r.value}</b><p className="muted">{r.activity.name} · {prettyDate(r.activity.date)}</p></div>
+              </a>
+            ))}
+          </article>
+          <article className="card">
+            <header><span className="icon">📊</span><div><h2>Par sport</h2></div></header>
+            {bySport(list).map((s) => (
+              <div key={s.sport} className="row">
+                <span className="icon">{s.icon}</span>
+                <div><b>{s.sport} · {s.count}</b><p className="muted">{s.detail}</p></div>
+              </div>
+            ))}
+          </article>
+          <article className="card wide">
+            <header><span className="icon">📒</span><div><h2>Journal</h2></div></header>
+            {list.slice(0, shown).map((a) => (
+              <a key={a.id} className="row" href={`#/activity/${a.id}`}>
+                <span className="icon" style={{ background: `${a.color}33` }}>{a.icon}</span>
+                <div><b>{a.name}</b><p className="muted">{prettyDate(a.date)} · {activityLine(a)}</p></div>
+              </a>
+            ))}
+            {list.length > shown && <button onClick={() => setShown(shown + 30)}>Voir plus</button>}
+          </article>
+        </>
+      )}
     </>
   );
 }
 
 export function ActivityDetail({ id }: { id: string }) {
+  const summary = useGarmin(`/activity-service/activity/${id}`);
+  const { track, error } = useTrack(id);
+  const stats = activityStats(summary.data);
   return (
     <>
-      <a href="#/activities">‹ Retour aux activités</a>
-      <Card title="Détails" path={`/activity-service/activity/${id}`} />
-      <Card title="Entraînements liés" path={`/activity-service/activity/${id}/workouts`} />
+      <a className="wide" href="#/activities">‹ Retour aux activités</a>
+      <article className="card wide">
+        <header><span className="icon">🏅</span><div><h2>{String(find(summary.data, 'activityName') ?? 'Activité')}</h2>
+          <p className="muted">{prettyDate(String(find(summary.data, 'startTimeLocal') ?? ''))}</p></div></header>
+        {summary.error && <p className="warn">{summary.error}</p>}
+        <Stats items={stats} />
+      </article>
+      <article className="card wide">
+        <header><span className="icon">🗺️</span><div><h2>Parcours</h2><p className="muted">Vert : départ. Noir : arrivée.</p></div></header>
+        {!track && !error && <p className="muted">Téléchargement du tracé…</p>}
+        {error && <p className="warn">{error}</p>}
+        {track && (track.path.length ? <MapFrame track={track.path} /> : <p className="muted">Pas de GPS pour cette activité.</p>)}
+      </article>
+      {track && trackBlocks(track).length > 0 && (
+        <article className="card wide"><Blocks blocks={trackBlocks(track)} /></article>
+      )}
+      <Card icon="📦" title="Toutes les données" help="Ce que Garmin renvoie pour cette activité." kind="other"
+        path={`/activity-service/activity/${id}`} />
     </>
   );
 }

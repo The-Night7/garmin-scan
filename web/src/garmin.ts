@@ -12,7 +12,7 @@ const cacheKeys = () => Object.keys(localStorage).filter((k) => k.startsWith(CAC
 export const cacheCount = () => cacheKeys().length;
 export const clearCache = () => cacheKeys().forEach((k) => localStorage.removeItem(k));
 
-export const { fetchToken, forgetToken, useGarmin, syncOffline } = createGarmin({
+export const { fetchToken, forgetToken, useGarmin, useActivities, useTrack, syncOffline } = createGarmin({
   baseUrl: '/garmin',
   loadKey,
   readCache: async (path) => {

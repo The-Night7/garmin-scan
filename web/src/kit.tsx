@@ -1,32 +1,43 @@
 import { addDays, prettyDay, today } from '@garmin/shared/dates';
 import type { Endpoint } from '@garmin/shared/endpoints';
 import { useState } from 'react';
+import { blocks } from '@garmin/shared/insights';
+import { Blocks } from './Blocks';
 import { DataView } from './DataView';
 import { useGarmin } from './garmin';
 
-export function Card({ title, path }: Endpoint) {
+export function Card({ title, help, icon, kind, path }: Endpoint) {
   const { data, savedAt, live, loading, error, reload } = useGarmin(path);
-  const [raw, setRaw] = useState(false);
+  const [open, setOpen] = useState(false);
   const stamp = savedAt ? new Date(savedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  const empty = data === null || (Array.isArray(data) && !data.length);
+  const list = empty || data === undefined ? [] : blocks(kind, data);
+  const wide = list.some((b) => b.type === 'chart') || kind === 'summary';
 
   return (
-    <article className="card">
+    <article className={wide ? 'card wide' : 'card'}>
       <header>
-        <h2>{title}</h2>
-        {loading && <span className="muted">Chargement…</span>}
-        <button className="link" onClick={reload} aria-label={`Actualiser ${title}`}>↻</button>
+        <span className="icon">{icon}</span>
+        <div>
+          <h2>{title}</h2>
+          <p className="muted">{help}</p>
+        </div>
+        <button className="link" onClick={reload} aria-label={`Actualiser ${title}`} title="Actualiser">↻</button>
       </header>
-      {savedAt !== undefined && (
-        <p className={live ? 'live' : 'warn'}>{live ? '● En direct' : '● En cache'} · {stamp}</p>
-      )}
+      {loading && data === undefined && <p className="muted">Chargement…</p>}
       {error && <p className="warn">{error}</p>}
-      {data === null && <p className="muted">Aucune donnée.</p>}
-      {data !== undefined && data !== null && (
+      {empty && <p className="muted">Rien d'enregistré pour cette période.</p>}
+      <Blocks blocks={list} />
+      {!empty && data !== undefined && (
         <>
-          <DataView value={data} />
-          <button className="link" onClick={() => setRaw(!raw)}>{raw ? 'Masquer le JSON' : 'Voir le JSON brut'}</button>
-          {raw && <pre>{JSON.stringify(data, null, 2).slice(0, 20000)}</pre>}
+          <button className="link" onClick={() => setOpen(!open)}>
+            {open ? 'Masquer les détails' : list.length ? 'Tous les détails' : 'Voir les données reçues'}
+          </button>
+          {open && <DataView value={data} />}
         </>
+      )}
+      {savedAt !== undefined && (
+        <footer className={live ? 'live' : 'warn'}>{live ? '● En direct' : '● En cache'} · {stamp}</footer>
       )}
     </article>
   );
